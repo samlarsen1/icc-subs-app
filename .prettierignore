@@ -1,0 +1,9 @@
+node_modules
+dist
+.expo
+package-lock.json
+assets
+*.md
+.github
+.pre-commit-config.yaml
+.markdownlint.yaml
