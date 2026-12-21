@@ -25,7 +25,7 @@ export default function HomeScreen() {
   const load = useCallback(async () => {
     const [events, children] = await Promise.all([api.listEvents(), api.listChildren()]);
     const sessions = await Promise.all(
-      events.map(async (event) => ({ event, payments: await api.listMyPayments(event.id) })),
+      events.map(async (event) => ({ event, payments: await api.listChildStatus(event.id) })),
     );
     return { sessions, children };
   }, [api]);

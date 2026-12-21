@@ -19,11 +19,11 @@ describe('demo API', () => {
     await api.addChild({ ...arjun, firstName: 'Maya' });
     await api.simulateCardPayment(EVENT, [paid.id]);
 
-    expect((await api.listMyPayments(EVENT)).map((row) => row.status)).toEqual([
+    expect((await api.listChildStatus(EVENT)).map((row) => row.status)).toEqual([
       'paid_card',
       'unpaid',
     ]);
-    expect((await api.listMyPayments('jan-14-u9-u12'))[0]?.status).toBe('unpaid');
+    expect((await api.listChildStatus('jan-14-u9-u12'))[0]?.status).toBe('unpaid');
   });
 
   it('refuses to charge twice', async () => {
@@ -41,6 +41,48 @@ describe('demo API', () => {
       status: 'paid_cash',
       recordedBy: 'Dan Marsh',
     });
+  });
+
+  it('lists what the parent has paid, newest first', async () => {
+    let clock = Date.parse('2027-01-05T10:00:00Z');
+    const api = createDemoApi(memoryStore(), 'user-1', 'Dan Marsh', () => new Date(clock));
+    const child = await api.addChild(arjun);
+    await api.simulateCardPayment(EVENT, [child.id]);
+    clock += 60_000;
+    await api.markCashPayment('jan-14-u9-u12', child.id);
+
+    expect(await api.listMyPayments()).toMatchObject([
+      {
+        event: { id: 'jan-14-u9-u12' },
+        method: 'cash',
+        amountPence: 600,
+        paidAt: '2027-01-05T10:01:00.000Z',
+        recordedBy: 'Dan Marsh',
+      },
+      { event: { id: EVENT }, method: 'card', amountPence: 600, person: { id: child.id } },
+    ]);
+  });
+
+  it('leaves other players out of the parent history', async () => {
+    const api = createDemoApi(memoryStore(), 'user-1', 'Priya Shah');
+    await api.markCashPayment(EVENT, 'sample-2');
+    expect(await api.listMyPayments()).toEqual([]);
+  });
+
+  it('reads payments saved by an older test build', async () => {
+    const store = memoryStore();
+    const child = { id: 'child-1', ...arjun };
+    store.setItem(
+      'subs.demo.user-1',
+      JSON.stringify({
+        children: [child],
+        payments: [{ eventId: EVENT, personId: child.id, status: 'paid_card' }],
+      }),
+    );
+    const api = createDemoApi(store, 'user-1', 'Priya Shah', () => new Date('2027-01-01'));
+    expect(await api.listMyPayments()).toMatchObject([
+      { id: 'pay-old-1', amountPence: 600, paidAt: '2027-01-01T00:00:00.000Z' },
+    ]);
   });
 
   it('keeps each user separate', async () => {

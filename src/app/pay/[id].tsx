@@ -24,7 +24,7 @@ export default function PayScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { api } = useSession();
   const load = useCallback(async () => {
-    const [events, payments] = await Promise.all([api.listEvents(), api.listMyPayments(id)]);
+    const [events, payments] = await Promise.all([api.listEvents(), api.listChildStatus(id)]);
     return { event: events.find((event) => event.id === id), payments };
   }, [api, id]);
   const { data, error, reload } = useLoad(load);
