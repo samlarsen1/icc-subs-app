@@ -1,12 +1,15 @@
-import type { ClubEvent, NewChild, PaymentStatus, Person, SubsApi } from './types';
+import type { ClubEvent, NewChild, PaymentRecord, PaymentStatus, Person, SubsApi } from './types';
 
 /** The part of the browser's localStorage this uses, so tests can pass their own. */
 export type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 interface Payment {
+  id: string;
   eventId: string;
   personId: string;
   status: 'paid_card' | 'paid_cash';
+  amountPence: number;
+  paidAt: string;
   recordedBy?: string;
 }
 
@@ -15,10 +18,17 @@ interface DemoState {
   payments: Payment[];
 }
 
+/** What localStorage may hold: builds before payment history saved no id, amount or time. */
+interface StoredState {
+  children: Person[];
+  payments: (Omit<Payment, 'id' | 'amountPence' | 'paidAt'> &
+    Partial<Pick<Payment, 'id' | 'amountPence' | 'paidAt'>>)[];
+}
+
 /** Stands in for the real API until it exists. Everything stays in this browser. */
 export interface DemoApi extends SubsApi {
-  /** The caller's own children. The contract has no operation for this yet. */
-  listMyPayments(eventId: string): Promise<PaymentStatus[]>;
+  /** Whether each of the caller's children has paid for one event. Not in the contract yet. */
+  listChildStatus(eventId: string): Promise<PaymentStatus[]>;
   /** Stands in for Stripe Checkout and its webhook. */
   simulateCardPayment(eventId: string, personIds: string[]): Promise<void>;
   reset(): Promise<void>;
@@ -44,22 +54,58 @@ const SAMPLE_PLAYERS: Person[] = [
   { id: 'sample-3', firstName: 'Ella', lastName: 'Hughes', ageGroup: 'U11' },
 ];
 
-const initialState = (): DemoState => ({
+const initialState = (paidAt: string): DemoState => ({
   children: [],
   payments: EVENTS.map((event) => ({
+    id: `pay-sample-${event.id}`,
     eventId: event.id,
     personId: 'sample-1',
     status: 'paid_card',
+    amountPence: event.pricePence,
+    paidAt,
   })),
 });
 
-export function createDemoApi(store: Store, userId: string, userName: string): DemoApi {
+/** Fills in what older test builds did not save. */
+const upgrade = (state: StoredState, paidAt: string): DemoState => ({
+  ...state,
+  payments: state.payments.map((payment, index) => ({
+    ...payment,
+    id: payment.id ?? `pay-old-${index + 1}`,
+    amountPence:
+      payment.amountPence ?? EVENTS.find((event) => event.id === payment.eventId)?.pricePence ?? 0,
+    paidAt: payment.paidAt ?? paidAt,
+  })),
+});
+
+export function createDemoApi(
+  store: Store,
+  userId: string,
+  userName: string,
+  now: () => Date = () => new Date(),
+): DemoApi {
   const key = `subs.demo.${userId}`;
 
   const load = (): DemoState => {
     const stored = store.getItem(key);
-    return stored ? (JSON.parse(stored) as DemoState) : initialState();
+    const timestamp = now().toISOString();
+    return stored ? upgrade(JSON.parse(stored) as StoredState, timestamp) : initialState(timestamp);
   };
+  const newPayment = (
+    state: DemoState,
+    eventId: string,
+    personId: string,
+    status: Payment['status'],
+    recordedBy?: string,
+  ): Payment => ({
+    id: `pay-${state.payments.length + 1}`,
+    eventId,
+    personId,
+    status,
+    amountPence: EVENTS.find((event) => event.id === eventId)?.pricePence ?? 0,
+    paidAt: now().toISOString(),
+    recordedBy,
+  });
   const save = (state: DemoState) => store.setItem(key, JSON.stringify(state));
 
   const requireEvent = (eventId: string) => {
@@ -95,7 +141,7 @@ export function createDemoApi(store: Store, userId: string, userName: string): D
     async listEvents() {
       return EVENTS;
     },
-    async listMyPayments(eventId) {
+    async listChildStatus(eventId) {
       requireEvent(eventId);
       const state = load();
       return state.children.map((person) => statusOf(state, eventId, person));
@@ -117,10 +163,7 @@ export function createDemoApi(store: Store, userId: string, userName: string): D
       }
       const next: DemoState = {
         ...state,
-        payments: [
-          ...state.payments,
-          { eventId, personId, status: 'paid_cash', recordedBy: userName },
-        ],
+        payments: [...state.payments, newPayment(state, eventId, personId, 'paid_cash', userName)],
       };
       save(next);
       return statusOf(next, eventId, person);
@@ -133,17 +176,30 @@ export function createDemoApi(store: Store, userId: string, userName: string): D
           personIds.includes(person.id) && statusOf(state, eventId, person).status === 'unpaid',
       );
       if (unpaid.length === 0) throw new Error('Choose at least one child who has not paid.');
-      save({
-        ...state,
-        payments: [
-          ...state.payments,
-          ...unpaid.map((person): Payment => ({
-            eventId,
-            personId: person.id,
-            status: 'paid_card',
-          })),
-        ],
-      });
+      const payments = [...state.payments];
+      for (const person of unpaid) {
+        payments.push(newPayment({ ...state, payments }, eventId, person.id, 'paid_card'));
+      }
+      save({ ...state, payments });
+    },
+    async listMyPayments() {
+      const state = load();
+      const records: PaymentRecord[] = [];
+      for (const payment of state.payments) {
+        const person = state.children.find((child) => child.id === payment.personId);
+        const event = EVENTS.find((item) => item.id === payment.eventId);
+        if (!person || !event) continue;
+        records.push({
+          id: payment.id,
+          person,
+          event,
+          amountPence: payment.amountPence,
+          method: payment.status === 'paid_card' ? 'card' : 'cash',
+          paidAt: payment.paidAt,
+          recordedBy: payment.recordedBy,
+        });
+      }
+      return records.sort((a, b) => b.paidAt.localeCompare(a.paidAt));
     },
     async reset() {
       store.removeItem(key);

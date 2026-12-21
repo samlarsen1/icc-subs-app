@@ -13,6 +13,9 @@ export function NavBar() {
       <Link href="/" style={style(pathname === '/')}>
         Home
       </Link>
+      <Link href="/history" style={style(pathname === '/history')}>
+        History
+      </Link>
       {coachView ? (
         <Link href="/coach" style={style(pathname.startsWith('/coach'))}>
           Coach
@@ -33,6 +36,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: Palette.line,
   },
-  link: { color: Palette.muted, fontSize: 15, paddingHorizontal: 24, paddingVertical: 16 },
+  link: { color: Palette.muted, fontSize: 15, paddingHorizontal: 18, paddingVertical: 16 },
   active: { color: Palette.green, fontWeight: '700' },
 });
