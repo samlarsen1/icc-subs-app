@@ -4,8 +4,9 @@ Subs app: Expo / React Native for iOS, Android and web, for Ickleford Cricket Cl
 system. The plan, standards and screen mockups are in
 [icc-subs-hq](https://github.com/samlarsen1/icc-subs-hq).
 
-Status: scaffold. This is still Expo's starter template (its two demo screens), with linting,
-formatting, type checking, tests, CI and build profiles wired up. No Subs screens yet.
+Status: web test version. Auth0 sign-in is real. Children, sessions and payments are sample
+data kept in the browser (`src/api/demo-api.ts`) until the API exists, and no money is taken.
+Sign-in on iOS and Android is not built yet.
 
 ## Getting started
 
@@ -15,6 +16,8 @@ npm ci
 pre-commit install     # needs pre-commit 3.2 or later
 npm run web            # run in the browser
 ```
+
+Sign-in needs the three settings listed in `.env.example`. The app names any that are missing.
 
 ## Building
 
