@@ -34,7 +34,7 @@ export interface paths {
     };
     /**
      * The signed-in account
-     * @description Returns the caller's account and roles, creating the account on first use.
+     * @description Returns the caller's account and roles, creating the account on first use. A new account needs a verified email address. Signing in another way with the same verified address reaches the same account.
      */
     get: operations['getMe'];
     put?: never;
@@ -89,6 +89,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/children/{personId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Correct a child's details
+     * @description Replaces a child's name and age group. Guardians only: for anyone else the child is not found. That the details changed is written to the audit log, without the names.
+     */
+    put: operations['updateChild'];
+    post?: never;
+    /**
+     * Delete a child
+     * @description Deletes a child who has no payments or charges. Guardians only: for anyone else the child is not found. Written to the audit log, without the name.
+     */
+    delete: operations['deleteChild'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/events': {
     parameters: {
       query?: never;
@@ -97,13 +121,41 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * List upcoming events
-     * @description Returns upcoming training sessions, soonest first.
+     * List events
+     * @description Returns events, soonest first. By default only published events that have not finished. Admins can ask for all of them, which adds drafts and past events.
      */
     get: operations['listEvents'];
     put?: never;
-    post?: never;
+    /**
+     * Add a training session
+     * @description Creates a training session. Admins only. Written to the audit log.
+     */
+    post: operations['createEvent'];
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/events/{eventId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Change a training session
+     * @description Replaces a session's details, including whether it is published. Admins only. Written to the audit log.
+     */
+    put: operations['updateEvent'];
+    post?: never;
+    /**
+     * Delete a training session
+     * @description Deletes a session that nobody has been charged for. Admins only. Written to the audit log.
+     */
+    delete: operations['deleteEvent'];
     options?: never;
     head?: never;
     patch?: never;
@@ -213,15 +265,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
-    /**
-     * @description An opaque identifier.
-     * @example 01JG2Z8K4W
-     */
+    /** @description An opaque identifier. */
     Id: string;
     /**
      * Format: int64
      * @description An amount of money in whole pence.
-     * @example 600
      */
     Pence: number;
     /**
@@ -237,15 +285,12 @@ export interface components {
     /** @description A signed-in user. */
     Account: {
       id: components['schemas']['Id'];
-      /** @example Priya Shah */
       displayName: string;
       roles: components['schemas']['Role'][];
     };
     /** @description The only details kept about a child. */
     NewChild: {
-      /** @example Arjun */
       firstName: string;
-      /** @example Shah */
       lastName: string;
       ageGroup: components['schemas']['AgeGroup'];
     };
@@ -261,11 +306,39 @@ export interface components {
       id: components['schemas']['Id'];
       /** @enum {string} */
       kind: 'junior_training' | 'adult_training' | 'match';
-      /** @example Junior winter nets */
       title: string;
       /** Format: date-time */
       startsAt: string;
+      /** Format: date-time */
+      endsAt?: string;
+      venue?: string;
       pricePence: components['schemas']['Pence'];
+      status: components['schemas']['EventStatus'];
+    };
+    /**
+     * @description Members only see published events.
+     * @enum {string}
+     */
+    EventStatus: 'draft' | 'published';
+    /** @description What an admin sets for a training session. */
+    EventDetails: {
+      /** @enum {string} */
+      kind: 'junior_training' | 'adult_training';
+      title: string;
+      /** Format: date-time */
+      startsAt: string;
+      /**
+       * Format: date-time
+       * @description Must be after the start, and within 24 hours of it.
+       */
+      endsAt?: string;
+      venue?: string;
+      /**
+       * Format: int64
+       * @description Price per person in whole pence, up to £1,000.
+       */
+      pricePence: number;
+      status: components['schemas']['EventStatus'];
     };
     /** @description Whether one person has paid for one event. */
     PaymentStatus: {
@@ -343,6 +416,15 @@ export interface components {
         'application/problem+json': components['schemas']['Problem'];
       };
     };
+    /** @description Someone has been charged for this event, so it cannot be deleted or turned back into a draft. */
+    EventInUse: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/problem+json': components['schemas']['Problem'];
+      };
+    };
     /** @description No such resource. */
     NotFound: {
       headers: {
@@ -358,6 +440,8 @@ export interface components {
     AccountId: components['schemas']['Id'];
     /** @description The event's id. */
     EventId: components['schemas']['Id'];
+    /** @description The person's id. */
+    PersonId: components['schemas']['Id'];
     /** @description The role to grant. */
     Role: components['schemas']['Role'];
   };
@@ -406,6 +490,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
     };
   };
   grantRole: {
@@ -481,16 +566,81 @@ export interface operations {
       401: components['responses']['Unauthorized'];
     };
   };
-  listEvents: {
+  updateChild: {
     parameters: {
       query?: never;
+      header?: never;
+      path: {
+        /** @description The person's id. */
+        personId: components['parameters']['PersonId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NewChild'];
+      };
+    };
+    responses: {
+      /** @description The child was changed. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Person'];
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  deleteChild: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The person's id. */
+        personId: components['parameters']['PersonId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The child was deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+      /** @description This child has payments or charges, so they cannot be deleted. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  listEvents: {
+    parameters: {
+      query?: {
+        /** @description Which events to return. Only admins may use `all`. */
+        scope?: 'upcoming' | 'all';
+      };
       header?: never;
       path?: never;
       cookie?: never;
     };
     requestBody?: never;
     responses: {
-      /** @description Upcoming events. */
+      /** @description The events. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -499,7 +649,93 @@ export interface operations {
           'application/json': components['schemas']['Event'][];
         };
       };
+      400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+    };
+  };
+  createEvent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EventDetails'];
+      };
+    };
+    responses: {
+      /** @description The session was created. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Event'];
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+    };
+  };
+  updateEvent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The event's id. */
+        eventId: components['parameters']['EventId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EventDetails'];
+      };
+    };
+    responses: {
+      /** @description The session was changed. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Event'];
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['EventInUse'];
+    };
+  };
+  deleteEvent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The event's id. */
+        eventId: components['parameters']['EventId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The session was deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['EventInUse'];
     };
   };
   listEventPayments: {

@@ -28,4 +28,5 @@ Plan and standards: `../icc-subs-hq/PLAN.md`. Screen designs: `../icc-subs-hq/mo
 - Talk to the API only through the client generated from `icc-subs-contract`.
 - No secrets in the app. Anything in an `EXPO_PUBLIC_` variable ships to every user.
 - Never read or write `.env`. Never call live Stripe or Auth0 from tests.
-- Public repo: test data and screenshots must use invented people.
+- Public repo: test data and screenshots must use invented people and sessions. Real session
+  dates, times and venues live only in the database.

@@ -9,7 +9,7 @@ function memoryStore(): Store {
   };
 }
 
-const EVENT = 'jan-07-u9-u12';
+const EVENT = 'sample-1-a';
 const arjun = { firstName: 'Arjun', lastName: 'Shah', ageGroup: 'U11' } as const;
 
 describe('demo API', () => {
@@ -23,7 +23,7 @@ describe('demo API', () => {
       'paid_card',
       'unpaid',
     ]);
-    expect((await api.listChildStatus('jan-14-u9-u12'))[0]?.status).toBe('unpaid');
+    expect((await api.listChildStatus('sample-8-a'))[0]?.status).toBe('unpaid');
   });
 
   it('refuses to charge twice', async () => {
@@ -45,15 +45,17 @@ describe('demo API', () => {
 
   it('lists what the parent has paid, newest first', async () => {
     let clock = Date.parse('2027-01-05T10:00:00Z');
-    const api = createDemoApi(memoryStore(), 'user-1', 'Dan Marsh', () => new Date(clock));
+    const api = createDemoApi(memoryStore(), 'user-1', 'Dan Marsh', {
+      now: () => new Date(clock),
+    });
     const child = await api.addChild(arjun);
     await api.simulateCardPayment(EVENT, [child.id]);
     clock += 60_000;
-    await api.markCashPayment('jan-14-u9-u12', child.id);
+    await api.markCashPayment('sample-8-a', child.id);
 
     expect(await api.listMyPayments()).toMatchObject([
       {
-        event: { id: 'jan-14-u9-u12' },
+        event: { id: 'sample-8-a' },
         method: 'cash',
         amountPence: 600,
         paidAt: '2027-01-05T10:01:00.000Z',
@@ -79,7 +81,9 @@ describe('demo API', () => {
         payments: [{ eventId: EVENT, personId: child.id, status: 'paid_card' }],
       }),
     );
-    const api = createDemoApi(store, 'user-1', 'Priya Shah', () => new Date('2027-01-01'));
+    const api = createDemoApi(store, 'user-1', 'Priya Shah', {
+      now: () => new Date('2027-01-01'),
+    });
     expect(await api.listMyPayments()).toMatchObject([
       { id: 'pay-old-1', amountPence: 600, paidAt: '2027-01-01T00:00:00.000Z' },
     ]);
@@ -89,6 +93,27 @@ describe('demo API', () => {
     const store = memoryStore();
     await createDemoApi(store, 'user-1', 'Priya Shah').addChild(arjun);
     expect(await createDemoApi(store, 'user-2', 'Sam Lee').listChildren()).toEqual([]);
+  });
+
+  it('corrects a child, and keeps their payments', async () => {
+    const api = createDemoApi(memoryStore(), 'user-1', 'Priya Shah');
+    const { id } = await api.addChild(arjun);
+    await api.simulateCardPayment(EVENT, [id]);
+    await api.updateChild(id, { ...arjun, firstName: ' Arjan ' });
+    expect(await api.listChildren()).toEqual([{ id, ...arjun, firstName: 'Arjan' }]);
+    expect(await api.listMyPayments()).toMatchObject([{ person: { firstName: 'Arjan' } }]);
+  });
+
+  it('deletes a child only if they have no payments', async () => {
+    const api = createDemoApi(memoryStore(), 'user-1', 'Priya Shah');
+    const unpaid = await api.addChild(arjun);
+    const paid = await api.addChild({ ...arjun, firstName: 'Maya' });
+    await api.simulateCardPayment(EVENT, [paid.id]);
+    await api.deleteChild(unpaid.id);
+    await expect(api.deleteChild(paid.id)).rejects.toThrow('has payments');
+    expect(await api.listChildren()).toEqual([paid]);
+    // A new child never picks up another child's id, and with it their payments.
+    expect((await api.addChild(arjun)).id).not.toBe(paid.id);
   });
 
   it('needs a name', async () => {
