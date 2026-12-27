@@ -2,11 +2,13 @@ import type {
   Account,
   Checkout,
   CheckoutSession,
+  ClubCode,
   ClubEvent,
   PaymentRecord,
   PaymentStatus,
   Person,
   ServerApi,
+  WaitingAccount,
 } from './types';
 
 /** Expo only inlines EXPO_PUBLIC_ variables that are written out in full like this. */
@@ -17,10 +19,26 @@ interface Problem {
   detail?: string;
 }
 
-async function failure(response: Response): Promise<Error> {
+/** A refusal from the API. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    /** Seconds to wait before trying again, if the API said so. */
+    readonly retryAfter?: number,
+  ) {
+    super(message);
+  }
+}
+
+async function failure(response: Response): Promise<ApiError> {
   const problem = (await response.json().catch(() => ({}))) as Problem;
   const message = [problem.title, problem.detail].filter(Boolean).join('. ');
-  return new Error(message || `The Subs API is not working (${response.status}).`);
+  return new ApiError(
+    message || `The Subs API is not working (${response.status}).`,
+    response.status,
+    Number(response.headers.get('Retry-After')) || undefined,
+  );
 }
 
 /** The Subs API, called with the member's access token. */
@@ -52,6 +70,23 @@ export function createServerApi(
 
   return {
     getMe: () => read<Account>('GET', '/me'),
+    joinWithCode: (code) => read<Account>('POST', '/me/club-code', { code }),
+    listWaitingAccounts: () => read<WaitingAccount[]>('GET', '/waiting-accounts'),
+    approveAccount: async (id) => {
+      await call('PUT', `/accounts/${encodeURIComponent(id)}/approval`);
+    },
+    getClubCode: async () => {
+      try {
+        return await read<ClubCode>('GET', '/club-code');
+      } catch (reason) {
+        if (reason instanceof ApiError && reason.status === 404) return undefined;
+        throw reason;
+      }
+    },
+    createClubCode: () => read<ClubCode>('POST', '/club-code'),
+    cancelClubCode: async () => {
+      await call('DELETE', '/club-code');
+    },
     listChildren: () => read<Person[]>('GET', '/children'),
     addChild: (child) => read<Person>('POST', '/children', child),
     updateChild: (id, child) => read<Person>('PUT', childPath(id), child),

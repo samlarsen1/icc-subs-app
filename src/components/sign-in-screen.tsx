@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { authClient } from '@/auth/auth-client';
 import { errorMessage } from '@/auth/auth-context';
 import type { SignInMethod } from '@/auth/types';
+import { hasInvite } from '@/lib/invite';
 
 import { Button, ErrorNote, Note, Screen } from './ui';
 
@@ -22,6 +23,7 @@ export function SignInScreen({ error }: { error?: string }) {
   return (
     <Screen title="Subs" eyebrow="Ickleford Cricket Club" subtitle="Sign in to pay for training">
       <ErrorNote message={failure} />
+      {hasInvite() ? <Note>Your club code is ready. Sign in to join.</Note> : null}
       <Button
         label="Continue with Google"
         outline
