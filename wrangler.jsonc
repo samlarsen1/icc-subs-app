@@ -1,0 +1,13 @@
+// The web app: static files on Cloudflare. The hostname and the Worker's name are given at
+// deploy time by .github/workflows/deploy.yml.
+{
+  "name": "icc-subs-app",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page",
+  },
+}

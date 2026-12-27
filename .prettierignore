@@ -7,3 +7,4 @@ assets
 .github
 .pre-commit-config.yaml
 .markdownlint.yaml
+.wrangler
