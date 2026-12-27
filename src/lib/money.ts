@@ -7,3 +7,10 @@ export function formatPence(pence: number): string {
   const abs = Math.abs(pence);
   return `${sign}£${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
 }
+
+/** Reads pounds typed by a person, for example "6" or "£6.50" -> 650. Undefined if unclear. */
+export function parsePounds(text: string): number | undefined {
+  const match = /^£?(\d{1,4})(?:\.(\d{2}))?$/.exec(text.trim());
+  if (!match) return undefined;
+  return Number(match[1]) * 100 + Number(match[2] ?? 0);
+}

@@ -5,7 +5,7 @@ import { useSession } from '@/api/api-context';
 import { Palette } from '@/constants/theme';
 
 export function NavBar() {
-  const { coachView } = useSession();
+  const { account, coachView } = useSession();
   const pathname = usePathname();
   const style = (active: boolean) => [styles.link, active && styles.active];
   return (
@@ -19,6 +19,11 @@ export function NavBar() {
       {coachView ? (
         <Link href="/coach" style={style(pathname.startsWith('/coach'))}>
           Coach
+        </Link>
+      ) : null}
+      {account?.roles.includes('admin') ? (
+        <Link href="/admin" style={style(pathname.startsWith('/admin'))}>
+          Admin
         </Link>
       ) : null}
       <Link href="/account" style={style(pathname === '/account')}>

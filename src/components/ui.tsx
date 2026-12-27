@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { PaymentStatus, Person } from '@/api/types';
+import type { Person } from '@/api/types';
 import { MaxContentWidth, Palette } from '@/constants/theme';
 
 interface ScreenProps {
@@ -17,7 +17,7 @@ export function Screen({ title, eyebrow, subtitle, children, footer }: ScreenPro
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.banner}>
-        <Text style={styles.bannerText}>Test version: sample data, no real payments</Text>
+        <Text style={styles.bannerText}>Test version: no real payments</Text>
       </View>
       <View style={styles.appbar}>
         <View style={styles.column}>
@@ -38,16 +38,19 @@ export function Screen({ title, eyebrow, subtitle, children, footer }: ScreenPro
 
 interface ButtonProps {
   label: string;
+  /** For screen readers, when the label alone does not say what it is for. */
+  accessibleLabel?: string;
   onPress: () => void;
   outline?: boolean;
   small?: boolean;
   disabled?: boolean;
 }
 
-export function Button({ label, onPress, outline, small, disabled }: ButtonProps) {
+export function Button({ label, accessibleLabel, onPress, outline, small, disabled }: ButtonProps) {
   return (
     <Pressable
       role="button"
+      aria-label={accessibleLabel}
       aria-disabled={disabled}
       disabled={disabled}
       onPress={onPress}
@@ -86,9 +89,11 @@ const CHIPS = {
   paid_card: { label: 'Paid', background: Palette.greenSoft, color: Palette.greenDark },
   paid_cash: { label: 'Cash', background: Palette.amberSoft, color: Palette.amberInk },
   unpaid: { label: 'Not paid', background: Palette.redSoft, color: Palette.ball },
+  published: { label: 'Published', background: Palette.greenSoft, color: Palette.greenDark },
+  draft: { label: 'Draft', background: Palette.amberSoft, color: Palette.amberInk },
 } as const;
 
-export function StatusChip({ status }: { status: PaymentStatus['status'] }) {
+export function StatusChip({ status }: { status: keyof typeof CHIPS }) {
   const chip = CHIPS[status];
   return (
     <View style={[styles.chip, { backgroundColor: chip.background }]}>

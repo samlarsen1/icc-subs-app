@@ -10,7 +10,7 @@ import { readAudience } from '@/lib/token';
 
 export default function AccountScreen() {
   const auth = useAuth();
-  const { api, coachView, setCoachView } = useSession();
+  const { api, account, coachView, setCoachView } = useSession();
   const [message, setMessage] = useState<string>();
   const [failure, setFailure] = useState<string>();
   const checkToken = useCallback(
@@ -34,6 +34,8 @@ export default function AccountScreen() {
       <Card>
         <Name>{auth.user.name}</Name>
         {auth.user.email ? <Note>{auth.user.email}</Note> : null}
+        {account ? <Note>Role: {account.roles.join(', ') || 'member'}</Note> : null}
+        {account ? null : <Note>Not connected to the Subs API, so all data is sample data.</Note>}
       </Card>
       <Heading>Sign-in check</Heading>
       <Card>

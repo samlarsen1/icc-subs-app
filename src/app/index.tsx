@@ -41,7 +41,18 @@ export default function HomeScreen() {
           <Card>
             {data.children.length === 0 ? <Note>Add a child to pay for training.</Note> : null}
             {data.children.map((person) => (
-              <PersonLabel key={person.id} person={person} />
+              <Row key={person.id}>
+                <PersonLabel person={person} />
+                <Button
+                  label="Edit"
+                  accessibleLabel={`Edit ${person.firstName} ${person.lastName}`}
+                  outline
+                  small
+                  onPress={() =>
+                    router.push({ pathname: '/child/[id]', params: { id: person.id } })
+                  }
+                />
+              </Row>
             ))}
             <Button
               label={data.children.length === 0 ? 'Add a child' : 'Add another child'}
@@ -50,12 +61,14 @@ export default function HomeScreen() {
             />
           </Card>
           <Heading>Upcoming sessions</Heading>
+          {data.sessions.length === 0 ? <Note>No sessions yet.</Note> : null}
           {data.sessions.map(({ event, payments }) => (
             <Card key={event.id} highlight>
               <Name>{event.title}</Name>
               <Note>
-                {formatWhen(event.startsAt)} · {formatPence(event.pricePence)} per child
+                {formatWhen(event.startsAt)} · {formatPence(event.pricePence)} each
               </Note>
+              {event.venue ? <Note>{event.venue}</Note> : null}
               {payments
                 .filter((payment) => payment.status !== 'unpaid')
                 .map((payment) => (
