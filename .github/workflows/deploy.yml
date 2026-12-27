@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      new_site:
+        description: First deploy to a new hostname, before its API exists
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -15,7 +20,7 @@ jobs:
     name: deploy web to staging
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     environment:
       name: staging
       url: https://${{ vars.SITE_HOST }}
@@ -41,6 +46,9 @@ jobs:
             fi
           done
           npm run build:web
+      - name: Wait for the API this app needs
+        if: ${{ !inputs.new_site }}
+        run: node scripts/wait-for-api.mjs "https://$SITE_HOST"
       - name: Deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

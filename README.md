@@ -35,6 +35,10 @@ missing. To use the real API, run it first: see the `icc-subs-api` README.
 Actions tab. It serves `dist/` from Cloudflare, creates the hostname if needed, then checks the
 site answers. `icc-subs-api` adds itself to the same hostname under `/api`.
 
+The deploy first waits up to 12 minutes for the live API to meet the contract version this app was
+built from, so the two repos can be merged in any order. If it never does, nothing is deployed. For
+the first deploy to a new hostname there is no API yet: run it by hand and tick **First deploy**.
+
 Settings go in this repo's `staging` environment on GitHub (**Settings > Environments**): the
 variable `SITE_HOST`, and the secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and the three
 `EXPO_PUBLIC_AUTH0_` settings in `.env.example`. `scripts/set-staging-secrets.sh` in `icc-subs-hq`

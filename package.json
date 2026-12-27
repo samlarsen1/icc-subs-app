@@ -49,6 +49,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "jest",
+    "api:types": "node scripts/api-types.mjs",
     "build:web": "expo export --platform web && node scripts/prepare-web.mjs"
   },
   "private": true,
