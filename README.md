@@ -29,4 +29,18 @@ missing. To use the real API, run it first: see the `icc-subs-api` README.
 | iOS | `eas build --platform ios` | Expo's cloud, via the `release-native` workflow |
 | Android | `eas build --platform android` | Expo's cloud, via the `release-native` workflow |
 
+## Deploying the web app
+
+`.github/workflows/deploy.yml` updates the test site whenever `main` changes, or by hand from the
+Actions tab. It serves `dist/` from Cloudflare, creates the hostname if needed, then checks the
+site answers. `icc-subs-api` adds itself to the same hostname under `/api`.
+
+Settings go in this repo's `staging` environment on GitHub (**Settings > Environments**): the
+variable `SITE_HOST`, and the secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and the three
+`EXPO_PUBLIC_AUTH0_` settings in `.env.example`. `scripts/set-staging-secrets.sh` in `icc-subs-hq`
+sets the secrets from your shell.
+
+In Auth0, the application must also allow the site: `https://<SITE_HOST>/callback` as a callback
+URL, and `https://<SITE_HOST>` as a logout URL and web origin.
+
 See `CLAUDE.md` for layout and rules.
