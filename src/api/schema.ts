@@ -170,7 +170,7 @@ export interface paths {
     };
     /**
      * Who has paid for an event
-     * @description The paid list for one event. Coaches, treasurers and admins only.
+     * @description The paid list for one event. A junior training session lists every junior, so a coach can mark any of them as paid in cash. Other events list the people with a payment. Coaches, treasurers and admins only.
      */
     get: operations['listEventPayments'];
     put?: never;
@@ -212,9 +212,29 @@ export interface paths {
     put?: never;
     /**
      * Start a card payment
-     * @description Creates a Stripe Checkout session for one event and one or more of the caller's people, and returns the URL to send the user to. The payment only counts once the signed Stripe webhook arrives.
+     * @description Creates a Stripe Checkout session for one event and one or more of the caller's people, and returns the URL to send the user to. The price comes from the event. The payment only counts once the signed Stripe webhook arrives. Starting again for the same person and event cancels the earlier checkout.
      */
     post: operations['createCheckout'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/checkouts/{checkoutId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Whether a card payment has arrived
+     * @description For the page the user returns to from Stripe, which can load before the webhook has arrived. Only the caller's own checkouts are found.
+     */
+    get: operations['getCheckout'];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -375,8 +395,20 @@ export interface components {
     };
     /** @description Where to send the user to pay. */
     CheckoutSession: {
+      id: components['schemas']['Id'];
       /** Format: uri */
       url: string;
+      totalPence: components['schemas']['Pence'];
+    };
+    /** @description One attempt to pay by card. */
+    Checkout: {
+      id: components['schemas']['Id'];
+      eventId: components['schemas']['Id'];
+      /**
+       * @description Open until Stripe confirms the payment, or it expires after about 30 minutes.
+       * @enum {string}
+       */
+      status: 'open' | 'paid' | 'expired';
       totalPence: components['schemas']['Pence'];
     };
     /** @description An error, in RFC 9457 problem format. */
@@ -416,7 +448,7 @@ export interface components {
         'application/problem+json': components['schemas']['Problem'];
       };
     };
-    /** @description Someone has been charged for this event, so it cannot be deleted or turned back into a draft. */
+    /** @description Someone has paid for this event, or is paying now, so it cannot be deleted or turned back into a draft. */
     EventInUse: {
       headers: {
         [name: string]: unknown;
@@ -617,7 +649,7 @@ export interface operations {
       };
       401: components['responses']['Unauthorized'];
       404: components['responses']['NotFound'];
-      /** @description This child has payments or charges, so they cannot be deleted. */
+      /** @description This child has payments, or one is going through, so they cannot be deleted. */
       409: {
         headers: {
           [name: string]: unknown;
@@ -750,7 +782,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description One row per person with a charge or payment for the event. */
+      /** @description One row per person, by name. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -792,7 +824,8 @@ export interface operations {
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
-      /** @description This person has already paid for this event. */
+      404: components['responses']['NotFound'];
+      /** @description This person has already paid for this event, or a card payment is going through. */
       409: {
         headers: {
           [name: string]: unknown;
@@ -828,6 +861,50 @@ export interface operations {
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      /** @description Someone chosen has already paid, or their payment is going through. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Card payments are not available right now. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  getCheckout: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The checkout's id. */
+        checkoutId: components['schemas']['Id'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The checkout. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Checkout'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
     };
   };
   listMyPayments: {

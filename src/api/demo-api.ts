@@ -1,12 +1,4 @@
-import type {
-  ChildrenApi,
-  ClubEvent,
-  NewChild,
-  PaymentRecord,
-  PaymentStatus,
-  Person,
-  SubsApi,
-} from './types';
+import type { ClubEvent, NewChild, PaymentRecord, PaymentStatus, Person, SubsApi } from './types';
 
 /** The part of the browser's localStorage this uses, so tests can pass their own. */
 export type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -19,6 +11,8 @@ interface Payment {
   amountPence: number;
   paidAt: string;
   recordedBy?: string;
+  /** Payments made together share this. */
+  checkoutId?: string;
 }
 
 interface DemoState {
@@ -33,12 +27,8 @@ interface StoredState {
     Partial<Pick<Payment, 'id' | 'amountPence' | 'paidAt'>>)[];
 }
 
-/** Stands in for the parts of the API that do not exist yet. Everything stays in this browser. */
+/** Sample data for running the app without the API. Everything stays in this browser. */
 export interface DemoApi extends SubsApi {
-  /** Whether each of the caller's children has paid for one event. Not in the contract yet. */
-  listChildStatus(eventId: string): Promise<PaymentStatus[]>;
-  /** Stands in for Stripe Checkout and its webhook. */
-  simulateCardPayment(eventId: string, personIds: string[]): Promise<void>;
   reset(): Promise<void>;
 }
 
@@ -94,10 +84,10 @@ export function createDemoApi(
   store: Store,
   userId: string,
   userName: string,
-  options: { now?: () => Date; server?: ChildrenApi & Pick<SubsApi, 'listEvents'> } = {},
+  options: { now?: () => Date } = {},
 ): DemoApi {
   const now = options.now ?? (() => new Date());
-  const listEvents = options.server?.listEvents ?? (async () => sampleEvents(now()));
+  const listEvents = async () => sampleEvents(now());
   const key = `subs.demo.${userId}`;
 
   const load = (): DemoState => {
@@ -135,7 +125,7 @@ export function createDemoApi(
       : { person, status: 'unpaid' };
   };
 
-  const sampleChildren: ChildrenApi = {
+  return {
     async listChildren() {
       return load().children;
     },
@@ -160,40 +150,23 @@ export function createDemoApi(
     },
     async deleteChild(id) {
       const state = load();
-      save({ ...state, children: state.children.filter((item) => item.id !== id) });
-    },
-  };
-  const children = options.server ?? sampleChildren;
-
-  return {
-    listChildren: children.listChildren,
-    addChild: children.addChild,
-    updateChild: children.updateChild,
-    async deleteChild(id) {
-      // Payments are only in this browser for now, so the API cannot check them yet.
-      if (load().payments.some((payment) => payment.personId === id)) {
+      if (state.payments.some((payment) => payment.personId === id)) {
         throw new Error('This child has payments, so they cannot be deleted.');
       }
-      await children.deleteChild(id);
+      save({ ...state, children: state.children.filter((item) => item.id !== id) });
     },
     listEvents,
-    async listChildStatus(eventId) {
-      await requireEvent(eventId);
-      const people = await children.listChildren();
-      const state = load();
-      return people.map((person) => statusOf(state, eventId, person));
-    },
     async listEventPayments(eventId) {
       await requireEvent(eventId);
-      const people = await children.listChildren();
       const state = load();
-      return [...people, ...SAMPLE_PLAYERS].map((person) => statusOf(state, eventId, person));
+      return [...state.children, ...SAMPLE_PLAYERS].map((person) =>
+        statusOf(state, eventId, person),
+      );
     },
     async markCashPayment(eventId, personId) {
       const event = await requireEvent(eventId);
-      const people = await children.listChildren();
       const state = load();
-      const person = [...people, ...SAMPLE_PLAYERS].find((item) => item.id === personId);
+      const person = [...state.children, ...SAMPLE_PLAYERS].find((item) => item.id === personId);
       if (!person) throw new Error('No such player.');
       if (statusOf(state, eventId, person).status !== 'unpaid') {
         throw new Error('This person has already paid for this session.');
@@ -205,27 +178,37 @@ export function createDemoApi(
       save(next);
       return statusOf(next, eventId, person);
     },
-    async simulateCardPayment(eventId, personIds) {
+    async startCheckout(eventId, personIds) {
       const event = await requireEvent(eventId);
-      const people = await children.listChildren();
       const state = load();
-      const unpaid = people.filter(
+      const unpaid = state.children.filter(
         (person) =>
           personIds.includes(person.id) && statusOf(state, eventId, person).status === 'unpaid',
       );
       if (unpaid.length === 0) throw new Error('Choose at least one child who has not paid.');
+      // There is no Stripe here, so it counts as paid at once.
+      const id = `sample-${state.payments.length + 1}`;
       const payments = [...state.payments];
       for (const person of unpaid) {
-        payments.push(newPayment({ ...state, payments }, event, person.id, 'paid_card'));
+        const payment = newPayment({ ...state, payments }, event, person.id, 'paid_card');
+        payments.push({ ...payment, checkoutId: id });
       }
       save({ ...state, payments });
+      return { id, url: `/paid/${id}`, totalPence: event.pricePence * unpaid.length };
+    },
+    async getCheckout(id) {
+      const payments = load().payments.filter((payment) => payment.checkoutId === id);
+      const [first] = payments;
+      if (!first) throw new Error('No such payment.');
+      const totalPence = payments.reduce((total, payment) => total + payment.amountPence, 0);
+      return { id, eventId: first.eventId, status: 'paid', totalPence };
     },
     async listMyPayments() {
-      const [events, people] = await Promise.all([listEvents(), children.listChildren()]);
+      const events = await listEvents();
       const state = load();
       const records: PaymentRecord[] = [];
       for (const payment of state.payments) {
-        const person = people.find((child) => child.id === payment.personId);
+        const person = state.children.find((child) => child.id === payment.personId);
         const event = events.find((item) => item.id === payment.eventId);
         if (!person || !event) continue;
         records.push({

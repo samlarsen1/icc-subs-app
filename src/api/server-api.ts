@@ -1,4 +1,13 @@
-import type { Account, ClubEvent, Person, ServerApi } from './types';
+import type {
+  Account,
+  Checkout,
+  CheckoutSession,
+  ClubEvent,
+  PaymentRecord,
+  PaymentStatus,
+  Person,
+  ServerApi,
+} from './types';
 
 /** Expo only inlines EXPO_PUBLIC_ variables that are written out in full like this. */
 export const apiUrl = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
@@ -14,7 +23,7 @@ async function failure(response: Response): Promise<Error> {
   return new Error(message || `The Subs API is not working (${response.status}).`);
 }
 
-/** The part of the Subs API that is built, called with the member's access token. */
+/** The Subs API, called with the member's access token. */
 export function createServerApi(
   baseUrl: string,
   getAccessToken: () => Promise<string>,
@@ -50,6 +59,13 @@ export function createServerApi(
       await call('DELETE', childPath(id));
     },
     listEvents: () => read<ClubEvent[]>('GET', '/events'),
+    startCheckout: (eventId, personIds) =>
+      read<CheckoutSession>('POST', '/checkout', { eventId, personIds }),
+    getCheckout: (id) => read<Checkout>('GET', `/checkouts/${encodeURIComponent(id)}`),
+    listMyPayments: () => read<PaymentRecord[]>('GET', '/payments'),
+    listEventPayments: (id) => read<PaymentStatus[]>('GET', `${eventPath(id)}/payments`),
+    markCashPayment: (id, personId) =>
+      read<PaymentStatus>('POST', `${eventPath(id)}/cash-payments`, { personId }),
     listAllEvents: () => read<ClubEvent[]>('GET', '/events?scope=all'),
     createEvent: (details) => read<ClubEvent>('POST', '/events', details),
     updateEvent: (id, details) => read<ClubEvent>('PUT', eventPath(id), details),

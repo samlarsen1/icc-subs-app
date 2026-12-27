@@ -18,15 +18,21 @@ import {
 } from '@/components/ui';
 import { formatWhen } from '@/lib/dates';
 import { formatPence } from '@/lib/money';
+import { statusOfEach } from '@/lib/payments';
 
 export default function HomeScreen() {
   const auth = useAuth();
   const { api } = useSession();
   const load = useCallback(async () => {
-    const [events, children] = await Promise.all([api.listEvents(), api.listChildren()]);
-    const sessions = await Promise.all(
-      events.map(async (event) => ({ event, payments: await api.listChildStatus(event.id) })),
-    );
+    const [events, children, paid] = await Promise.all([
+      api.listEvents(),
+      api.listChildren(),
+      api.listMyPayments(),
+    ]);
+    const sessions = events.map((event) => ({
+      event,
+      payments: statusOfEach(children, paid, event.id),
+    }));
     return { sessions, children };
   }, [api]);
   const { data, error } = useLoad(load);

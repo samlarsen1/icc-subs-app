@@ -1,3 +1,5 @@
+import { statusOfEach } from '@/lib/payments';
+
 import { createDemoApi, type Store } from './demo-api';
 
 function memoryStore(): Store {
@@ -17,21 +19,24 @@ describe('demo API', () => {
     const api = createDemoApi(memoryStore(), 'user-1', 'Priya Shah');
     const paid = await api.addChild(arjun);
     await api.addChild({ ...arjun, firstName: 'Maya' });
-    await api.simulateCardPayment(EVENT, [paid.id]);
+    const { id, url } = await api.startCheckout(EVENT, [paid.id]);
 
-    expect((await api.listChildStatus(EVENT)).map((row) => row.status)).toEqual([
-      'paid_card',
-      'unpaid',
-    ]);
-    expect((await api.listChildStatus('sample-8-a'))[0]?.status).toBe('unpaid');
+    expect(url).toBe(`/paid/${id}`);
+    expect(await api.getCheckout(id)).toMatchObject({ status: 'paid', totalPence: 600 });
+    const statuses = async (eventId: string) =>
+      statusOfEach(await api.listChildren(), await api.listMyPayments(), eventId).map(
+        (row) => row.status,
+      );
+    expect(await statuses(EVENT)).toEqual(['paid_card', 'unpaid']);
+    expect(await statuses('sample-8-a')).toEqual(['unpaid', 'unpaid']);
   });
 
   it('refuses to charge twice', async () => {
     const api = createDemoApi(memoryStore(), 'user-1', 'Priya Shah');
     const child = await api.addChild(arjun);
-    await api.simulateCardPayment(EVENT, [child.id]);
+    await api.startCheckout(EVENT, [child.id]);
 
-    await expect(api.simulateCardPayment(EVENT, [child.id])).rejects.toThrow('has not paid');
+    await expect(api.startCheckout(EVENT, [child.id])).rejects.toThrow('has not paid');
     await expect(api.markCashPayment(EVENT, child.id)).rejects.toThrow('already paid');
   });
 
@@ -49,7 +54,7 @@ describe('demo API', () => {
       now: () => new Date(clock),
     });
     const child = await api.addChild(arjun);
-    await api.simulateCardPayment(EVENT, [child.id]);
+    await api.startCheckout(EVENT, [child.id]);
     clock += 60_000;
     await api.markCashPayment('sample-8-a', child.id);
 
@@ -98,7 +103,7 @@ describe('demo API', () => {
   it('corrects a child, and keeps their payments', async () => {
     const api = createDemoApi(memoryStore(), 'user-1', 'Priya Shah');
     const { id } = await api.addChild(arjun);
-    await api.simulateCardPayment(EVENT, [id]);
+    await api.startCheckout(EVENT, [id]);
     await api.updateChild(id, { ...arjun, firstName: ' Arjan ' });
     expect(await api.listChildren()).toEqual([{ id, ...arjun, firstName: 'Arjan' }]);
     expect(await api.listMyPayments()).toMatchObject([{ person: { firstName: 'Arjan' } }]);
@@ -108,7 +113,7 @@ describe('demo API', () => {
     const api = createDemoApi(memoryStore(), 'user-1', 'Priya Shah');
     const unpaid = await api.addChild(arjun);
     const paid = await api.addChild({ ...arjun, firstName: 'Maya' });
-    await api.simulateCardPayment(EVENT, [paid.id]);
+    await api.startCheckout(EVENT, [paid.id]);
     await api.deleteChild(unpaid.id);
     await expect(api.deleteChild(paid.id)).rejects.toThrow('has payments');
     expect(await api.listChildren()).toEqual([paid]);
