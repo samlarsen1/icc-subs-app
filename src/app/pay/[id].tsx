@@ -101,19 +101,22 @@ export default function PayScreen() {
         )}
       </Card>
       <Name>Total {total}</Name>
-      <Note>You pay on Stripe’s secure page, then come back here.</Note>
+      <Heading>How would you like to pay?</Heading>
+      <Note>
+        The price is the same either way. You pay on Stripe’s secure page, then come back here.
+      </Note>
       <Button
         label={busy === 'bank' ? 'Opening Stripe' : 'Pay by bank'}
+        note="In your banking app. Costs the club least."
         disabled={!!busy || chosen.length === 0}
         onPress={() => pay('bank')}
       />
-      <Note>Approve it in your banking app. Costs the club least in fees.</Note>
       <Button
         label={busy === 'card' ? 'Opening Stripe' : 'Pay by card'}
+        note="Or Apple Pay or Google Pay"
         disabled={!!busy || chosen.length === 0}
         onPress={() => pay('card')}
       />
-      <Note>Includes Apple Pay and Google Pay. The price is the same.</Note>
       <Button label="Cancel" outline onPress={() => router.dismissTo('/')} />
     </Screen>
   );
