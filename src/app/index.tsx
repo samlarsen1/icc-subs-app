@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 
 import { useLoad, useSession } from '@/api/api-context';
+import type { ClubEvent, PaymentStatus } from '@/api/types';
 import { useAuth } from '@/auth/auth-context';
 import { NavBar } from '@/components/nav-bar';
 import {
@@ -18,7 +19,34 @@ import {
 } from '@/components/ui';
 import { formatWhen } from '@/lib/dates';
 import { formatPence } from '@/lib/money';
-import { statusOfEach } from '@/lib/payments';
+import { allPaid, statusOfEach } from '@/lib/payments';
+
+function SessionCard({ event, payments }: { event: ClubEvent; payments: PaymentStatus[] }) {
+  return (
+    <Card highlight>
+      <Name>{event.title}</Name>
+      <Note>
+        {formatWhen(event.startsAt)} · {formatPence(event.pricePence)} each
+      </Note>
+      {event.venue ? <Note>{event.venue}</Note> : null}
+      {payments
+        .filter((payment) => payment.status !== 'unpaid')
+        .map((payment) => (
+          <Row key={payment.person.id}>
+            <PersonLabel person={payment.person} />
+            <StatusChip status={payment.status} />
+          </Row>
+        ))}
+      {payments.some((payment) => payment.status === 'unpaid') ? (
+        <Button
+          label="Pay for this session"
+          small
+          onPress={() => router.push({ pathname: '/pay/[id]', params: { id: event.id } })}
+        />
+      ) : null}
+    </Card>
+  );
+}
 
 export default function HomeScreen() {
   const auth = useAuth();
@@ -36,6 +64,9 @@ export default function HomeScreen() {
     return { sessions, children };
   }, [api]);
   const { data, error } = useLoad(load);
+  const [showPaid, setShowPaid] = useState(false);
+  const toPay = data?.sessions.filter(({ payments }) => !allPaid(payments)) ?? [];
+  const paid = data?.sessions.filter(({ payments }) => allPaid(payments)) ?? [];
   const name = auth.status === 'signed-in' ? auth.user.name : '';
 
   return (
@@ -68,30 +99,22 @@ export default function HomeScreen() {
           </Card>
           <Heading>Upcoming sessions</Heading>
           {data.sessions.length === 0 ? <Note>No sessions yet.</Note> : null}
-          {data.sessions.map(({ event, payments }) => (
-            <Card key={event.id} highlight>
-              <Name>{event.title}</Name>
-              <Note>
-                {formatWhen(event.startsAt)} · {formatPence(event.pricePence)} each
-              </Note>
-              {event.venue ? <Note>{event.venue}</Note> : null}
-              {payments
-                .filter((payment) => payment.status !== 'unpaid')
-                .map((payment) => (
-                  <Row key={payment.person.id}>
-                    <PersonLabel person={payment.person} />
-                    <StatusChip status={payment.status} />
-                  </Row>
-                ))}
-              {payments.some((payment) => payment.status === 'unpaid') ? (
-                <Button
-                  label="Pay for this session"
-                  small
-                  onPress={() => router.push({ pathname: '/pay/[id]', params: { id: event.id } })}
-                />
-              ) : null}
-            </Card>
+          {data.sessions.length > 0 && toPay.length === 0 ? (
+            <Note>You are all paid up.</Note>
+          ) : null}
+          {toPay.map((session) => (
+            <SessionCard key={session.event.id} {...session} />
           ))}
+          {paid.length > 0 ? (
+            <Button
+              label={`${showPaid ? 'Hide' : 'Show'} paid sessions (${paid.length})`}
+              outline
+              onPress={() => setShowPaid(!showPaid)}
+            />
+          ) : null}
+          {showPaid
+            ? paid.map((session) => <SessionCard key={session.event.id} {...session} />)
+            : null}
         </>
       ) : null}
     </Screen>

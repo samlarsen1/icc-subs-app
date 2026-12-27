@@ -18,3 +18,7 @@ export function statusOfEach(
     };
   });
 }
+
+/** Whether there is nothing left to pay. With no children yet, there is still something to do. */
+export const allPaid = (payments: PaymentStatus[]) =>
+  payments.length > 0 && payments.every((payment) => payment.status !== 'unpaid');
