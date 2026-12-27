@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { useLoad, useSession } from '@/api/api-context';
+import type { OnlineMethod } from '@/api/types';
 import { errorMessage } from '@/auth/auth-context';
 import {
   Button,
@@ -37,7 +38,7 @@ export default function PayScreen() {
   const { data, error } = useLoad(load);
   const [chosen, setChosen] = useState<string[]>([]);
   const [failure, setFailure] = useState<string>();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<OnlineMethod>();
 
   const event = data?.event;
   if (!data || !event) {
@@ -54,17 +55,17 @@ export default function PayScreen() {
       now.includes(personId) ? now.filter((item) => item !== personId) : [...now, personId],
     );
 
-  const pay = async () => {
-    setBusy(true);
+  const pay = async (method: OnlineMethod) => {
+    setBusy(method);
     try {
-      const { url } = await api.startCheckout(event.id, chosen);
+      const { url } = await api.startCheckout(event.id, chosen, method);
       setFailure(undefined);
       await openCheckout(url);
       // The page is on its way out. If the member comes back to it, the button works again.
-      setTimeout(() => setBusy(false), 5000);
+      setTimeout(() => setBusy(undefined), 5000);
     } catch (reason) {
       setFailure(errorMessage(reason));
-      setBusy(false);
+      setBusy(undefined);
     }
   };
 
@@ -102,10 +103,17 @@ export default function PayScreen() {
       <Name>Total {total}</Name>
       <Note>You pay on Stripe’s secure page, then come back here.</Note>
       <Button
-        label={busy ? 'Opening Stripe' : 'Pay by card'}
-        disabled={busy || chosen.length === 0}
-        onPress={pay}
+        label={busy === 'bank' ? 'Opening Stripe' : 'Pay by bank'}
+        disabled={!!busy || chosen.length === 0}
+        onPress={() => pay('bank')}
       />
+      <Note>Approve it in your banking app. Costs the club least in fees.</Note>
+      <Button
+        label={busy === 'card' ? 'Opening Stripe' : 'Pay by card'}
+        disabled={!!busy || chosen.length === 0}
+        onPress={() => pay('card')}
+      />
+      <Note>Includes Apple Pay and Google Pay. The price is the same.</Note>
       <Button label="Cancel" outline onPress={() => router.dismissTo('/')} />
     </Screen>
   );

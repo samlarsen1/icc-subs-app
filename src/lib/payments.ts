@@ -13,7 +13,7 @@ export function statusOfEach(
     if (!payment) return { person, status: 'unpaid' };
     return {
       person,
-      status: payment.method === 'card' ? 'paid_card' : 'paid_cash',
+      status: `paid_${payment.method}`,
       recordedBy: payment.recordedBy,
     };
   });

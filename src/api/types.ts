@@ -12,6 +12,7 @@ export type PaymentStatus = Schemas['PaymentStatus'];
 export type PaymentRecord = Schemas['PaymentRecord'];
 export type Checkout = Schemas['Checkout'];
 export type CheckoutSession = Schemas['CheckoutSession'];
+export type OnlineMethod = Schemas['OnlineMethod'];
 
 /** The caller's own children. */
 export interface ChildrenApi {
@@ -26,8 +27,12 @@ export interface ChildrenApi {
 export interface SubsApi extends ChildrenApi {
   /** Published sessions that have not finished. */
   listEvents(): Promise<ClubEvent[]>;
-  /** Starts a card payment. The member pays at the address it returns. */
-  startCheckout(eventId: string, personIds: string[]): Promise<CheckoutSession>;
+  /** Starts a payment by card or bank. The member pays at the address it returns. */
+  startCheckout(
+    eventId: string,
+    personIds: string[],
+    method: OnlineMethod,
+  ): Promise<CheckoutSession>;
   getCheckout(id: string): Promise<Checkout>;
   /** Payments for the caller and their children, newest first. */
   listMyPayments(): Promise<PaymentRecord[]>;

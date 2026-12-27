@@ -5,7 +5,7 @@ system. The plan, standards and screen mockups are in
 [icc-subs-hq](https://github.com/samlarsen1/icc-subs-hq).
 
 Status: web test version. Auth0 sign-in is real. With `EXPO_PUBLIC_API_URL` set, everything comes
-from the Subs API: accounts, children, sessions, card payments through Stripe Checkout and cash
+from the Subs API: accounts, children, sessions, card and bank payments through Stripe Checkout and cash
 marked by coaches. Without it, the app runs on sample data kept in the browser
 (`src/api/demo-api.ts`). Sign-in on iOS and Android is not built yet.
 

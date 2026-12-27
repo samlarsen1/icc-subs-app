@@ -87,6 +87,7 @@ export function PersonLabel({ person, note }: { person: Person; note?: string })
 
 const CHIPS = {
   paid_card: { label: 'Paid', background: Palette.greenSoft, color: Palette.greenDark },
+  paid_bank: { label: 'Paid', background: Palette.greenSoft, color: Palette.greenDark },
   paid_cash: { label: 'Cash', background: Palette.amberSoft, color: Palette.amberInk },
   unpaid: { label: 'Not paid', background: Palette.redSoft, color: Palette.ball },
   published: { label: 'Published', background: Palette.greenSoft, color: Palette.greenDark },

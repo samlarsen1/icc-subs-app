@@ -29,10 +29,12 @@ describe('server API', () => {
   it('asks for a checkout without naming a price', async () => {
     const session = { id: 'c1', url: 'https://checkout.example.invalid/c1', totalPence: 600 };
     const { send, api } = setup(201, session);
-    await expect(api.startCheckout('e1', ['p1'])).resolves.toEqual(session);
+    await expect(api.startCheckout('e1', ['p1'], 'bank')).resolves.toEqual(session);
     expect(send).toHaveBeenCalledWith(
       '/api/checkout',
-      expect.objectContaining({ body: JSON.stringify({ eventId: 'e1', personIds: ['p1'] }) }),
+      expect.objectContaining({
+        body: JSON.stringify({ eventId: 'e1', personIds: ['p1'], method: 'bank' }),
+      }),
     );
   });
 
