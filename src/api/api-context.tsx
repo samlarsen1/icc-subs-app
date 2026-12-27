@@ -8,32 +8,33 @@ import { Button, ErrorNote, Screen } from '@/components/ui';
 
 import { createDemoApi, type DemoApi } from './demo-api';
 import { apiUrl, createServerApi } from './server-api';
-import type { Account, ServerApi } from './types';
+import type { Account, ServerApi, SubsApi } from './types';
 
 interface Session {
-  api: DemoApi;
-  /** The real API, once EXPO_PUBLIC_API_URL is set. */
+  /** The real API once EXPO_PUBLIC_API_URL is set, and sample data until then. */
+  api: SubsApi;
   server?: ServerApi;
   /** The caller's account in the real API. */
   account?: Account;
+  /** Whether to show the coach screens. The API checks the caller's role itself. */
   coachView: boolean;
-  setCoachView: (on: boolean) => void;
+  /** Only when running on sample data. */
+  demo?: { api: DemoApi; setCoachView: (on: boolean) => void };
 }
 
 const SessionContext = createContext<Session | null>(null);
 
 function createApis(user: SignedInUser) {
-  const server = apiUrl ? createServerApi(apiUrl, () => authClient.getAccessToken()) : undefined;
-  const api = createDemoApi(localStorage, user.id, user.name, { server });
-  return { api, server };
+  if (apiUrl) return { server: createServerApi(apiUrl, () => authClient.getAccessToken()) };
+  return { sample: createDemoApi(localStorage, user.id, user.name) };
 }
 
 export function SessionProvider({ user, children }: { user: SignedInUser; children: ReactNode }) {
-  const [{ api, server }] = useState(() => createApis(user));
+  const [{ server, sample }] = useState(() => createApis(user));
   const [account, setAccount] = useState<Account>();
   const [error, setError] = useState<string>();
   const [attempt, setAttempt] = useState(0);
-  const [coachView, setCoachView] = useState(false);
+  const [sampleCoach, setCoachView] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -63,11 +64,10 @@ export function SessionProvider({ user, children }: { user: SignedInUser; childr
       </Screen>
     );
   }
-  return (
-    <SessionContext value={{ api, server, account, coachView, setCoachView }}>
-      {children}
-    </SessionContext>
-  );
+  const session: Session = server
+    ? { api: server, server, account, coachView: Boolean(account?.roles.length) }
+    : { api: sample, coachView: sampleCoach, demo: { api: sample, setCoachView } };
+  return <SessionContext value={session}>{children}</SessionContext>;
 }
 
 export function useSession(): Session {

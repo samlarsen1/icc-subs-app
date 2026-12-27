@@ -19,24 +19,31 @@ import {
 import { Palette } from '@/constants/theme';
 import { formatWhen } from '@/lib/dates';
 import { formatPence } from '@/lib/money';
+import { openCheckout } from '@/lib/open-checkout';
+import { statusOfEach } from '@/lib/payments';
 
 export default function PayScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { api } = useSession();
   const load = useCallback(async () => {
-    const [events, payments] = await Promise.all([api.listEvents(), api.listChildStatus(id)]);
-    return { event: events.find((event) => event.id === id), payments };
+    const [events, children, paid] = await Promise.all([
+      api.listEvents(),
+      api.listChildren(),
+      api.listMyPayments(),
+    ]);
+    const event = events.find((item) => item.id === id);
+    return { event, payments: statusOfEach(children, paid, id) };
   }, [api, id]);
-  const { data, error, reload } = useLoad(load);
+  const { data, error } = useLoad(load);
   const [chosen, setChosen] = useState<string[]>([]);
   const [failure, setFailure] = useState<string>();
-  const [paid, setPaid] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const event = data?.event;
   if (!data || !event) {
     return (
       <Screen title="Pay for training">
-        <ErrorNote message={error} />
+        <ErrorNote message={error ?? (data && 'This session is no longer open.')} />
         <Button label="Back to home" outline onPress={() => router.dismissTo('/')} />
       </Screen>
     );
@@ -48,13 +55,16 @@ export default function PayScreen() {
     );
 
   const pay = async () => {
+    setBusy(true);
     try {
-      await api.simulateCardPayment(event.id, chosen);
+      const { url } = await api.startCheckout(event.id, chosen);
       setFailure(undefined);
-      setPaid(true);
-      reload();
+      await openCheckout(url);
+      // The page is on its way out. If the member comes back to it, the button works again.
+      setTimeout(() => setBusy(false), 5000);
     } catch (reason) {
       setFailure(errorMessage(reason));
+      setBusy(false);
     }
   };
 
@@ -63,10 +73,10 @@ export default function PayScreen() {
   return (
     <Screen title={event.title} subtitle={formatWhen(event.startsAt)}>
       <ErrorNote message={failure} />
-      <Heading>{paid ? 'All paid' : 'Who is training?'}</Heading>
+      <Heading>Who is training?</Heading>
       <Card>
         {data.payments.map(({ person, status }) =>
-          status === 'unpaid' && !paid ? (
+          status === 'unpaid' ? (
             <Pressable
               key={person.id}
               role="checkbox"
@@ -89,19 +99,14 @@ export default function PayScreen() {
           ),
         )}
       </Card>
-      {paid ? (
-        <>
-          <Note>{total} recorded as a simulated payment. No money was taken.</Note>
-          <Button label="Done" onPress={() => router.dismissTo('/')} />
-        </>
-      ) : (
-        <>
-          <Name>Total {total}</Name>
-          <Note>The real version goes to Stripe here. This button only pretends to pay.</Note>
-          <Button label="Simulate payment" disabled={chosen.length === 0} onPress={pay} />
-          <Button label="Cancel" outline onPress={() => router.dismissTo('/')} />
-        </>
-      )}
+      <Name>Total {total}</Name>
+      <Note>You pay on Stripe’s secure page, then come back here.</Note>
+      <Button
+        label={busy ? 'Opening Stripe' : 'Pay by card'}
+        disabled={busy || chosen.length === 0}
+        onPress={pay}
+      />
+      <Button label="Cancel" outline onPress={() => router.dismissTo('/')} />
     </Screen>
   );
 }

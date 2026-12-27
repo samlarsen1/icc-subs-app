@@ -4,10 +4,10 @@ Subs app: Expo / React Native for iOS, Android and web, for Ickleford Cricket Cl
 system. The plan, standards and screen mockups are in
 [icc-subs-hq](https://github.com/samlarsen1/icc-subs-hq).
 
-Status: web test version. Auth0 sign-in is real. With `EXPO_PUBLIC_API_URL` set, accounts,
-children and training sessions come from the Subs API, and admins manage sessions in the app.
-Payments are still sample data kept in the browser (`src/api/demo-api.ts`), and no money is
-taken. Sign-in on iOS and Android is not built yet.
+Status: web test version. Auth0 sign-in is real. With `EXPO_PUBLIC_API_URL` set, everything comes
+from the Subs API: accounts, children, sessions, card payments through Stripe Checkout and cash
+marked by coaches. Without it, the app runs on sample data kept in the browser
+(`src/api/demo-api.ts`). Sign-in on iOS and Android is not built yet.
 
 ## Getting started
 

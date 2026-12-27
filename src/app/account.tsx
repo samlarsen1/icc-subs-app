@@ -10,7 +10,7 @@ import { readAudience } from '@/lib/token';
 
 export default function AccountScreen() {
   const auth = useAuth();
-  const { api, account, coachView, setCoachView } = useSession();
+  const { account, coachView, demo } = useSession();
   const [message, setMessage] = useState<string>();
   const [failure, setFailure] = useState<string>();
   const checkToken = useCallback(
@@ -21,7 +21,7 @@ export default function AccountScreen() {
   if (auth.status !== 'signed-in') return null;
 
   const reset = async () => {
-    await api.reset();
+    await demo?.api.reset();
     setMessage('Sample data reset.');
   };
   const signOut = () => {
@@ -45,16 +45,21 @@ export default function AccountScreen() {
           <ErrorNote message="Signed in, but the access token is not for the Subs API. Check EXPO_PUBLIC_AUTH0_AUDIENCE." />
         ) : null}
       </Card>
-      <Heading>Test tools</Heading>
-      <Card>
-        <Button
-          label={coachView ? 'Switch off coach view' : 'Switch on coach view'}
-          outline
-          onPress={() => setCoachView(!coachView)}
-        />
-        <Button label="Reset sample data" outline onPress={reset} />
-        {message ? <Note>{message}</Note> : null}
-      </Card>
+      {demo ? (
+        <>
+          {' '}
+          <Heading>Test tools</Heading>
+          <Card>
+            <Button
+              label={coachView ? 'Switch off coach view' : 'Switch on coach view'}
+              outline
+              onPress={() => demo.setCoachView(!coachView)}
+            />
+            <Button label="Reset sample data" outline onPress={reset} />
+            {message ? <Note>{message}</Note> : null}
+          </Card>
+        </>
+      ) : null}
       <Button label="Sign out" onPress={signOut} />
     </Screen>
   );
