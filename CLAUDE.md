@@ -19,6 +19,8 @@ Plan and standards: `../icc-subs-hq/PLAN.md`. Screen designs: `../icc-subs-hq/mo
 ## Commands
 
 - `npm run lint`, `npm run typecheck`, `npm test`, `npm run format:check`
+- `npm run api:types` after the contract changes. The app's deploy then waits for an API that
+  meets that version.
 - `npx expo install <package>` to add a dependency (never plain `npm install <package>`)
 
 ## Rules

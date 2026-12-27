@@ -59,8 +59,8 @@ export function createServerApi(
       await call('DELETE', childPath(id));
     },
     listEvents: () => read<ClubEvent[]>('GET', '/events'),
-    startCheckout: (eventId, personIds) =>
-      read<CheckoutSession>('POST', '/checkout', { eventId, personIds }),
+    startCheckout: (eventId, personIds, method) =>
+      read<CheckoutSession>('POST', '/checkout', { eventId, personIds, method }),
     getCheckout: (id) => read<Checkout>('GET', `/checkouts/${encodeURIComponent(id)}`),
     listMyPayments: () => read<PaymentRecord[]>('GET', '/payments'),
     listEventPayments: (id) => read<PaymentStatus[]>('GET', `${eventPath(id)}/payments`),

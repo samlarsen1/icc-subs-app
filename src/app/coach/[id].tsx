@@ -2,7 +2,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { useLoad, useSession } from '@/api/api-context';
-import type { Person } from '@/api/types';
+import type { PaymentStatus, Person } from '@/api/types';
 import { errorMessage } from '@/auth/auth-context';
 import { NavBar } from '@/components/nav-bar';
 import {
@@ -32,7 +32,8 @@ export default function CoachSessionScreen() {
 
   if (!coachView) return <Redirect href="/" />;
 
-  const count = (status: string) => data?.payments.filter((row) => row.status === status).length;
+  const count = (...statuses: PaymentStatus['status'][]) =>
+    data?.payments.filter((payment) => statuses.includes(payment.status)).length;
   const markCash = async (person: Person) => {
     try {
       await api.markCashPayment(id, person.id);
@@ -55,7 +56,8 @@ export default function CoachSessionScreen() {
       {data?.event ? (
         <>
           <Name>
-            {count('paid_card')} paid online · {count('paid_cash')} cash · {count('unpaid')} not yet
+            {count('paid_card', 'paid_bank')} paid online · {count('paid_cash')} cash ·{' '}
+            {count('unpaid')} not yet
           </Name>
           <Card>
             {data.payments.map(({ person, status, recordedBy }) => (

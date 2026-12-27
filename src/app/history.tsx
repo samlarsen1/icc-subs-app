@@ -23,9 +23,11 @@ function byPerson(payments: PaymentRecord[]) {
 }
 
 const method = (payment: PaymentRecord) =>
-  payment.method === 'card'
-    ? 'Card'
-    : `Cash${payment.recordedBy ? `, marked by ${payment.recordedBy}` : ''}`;
+  payment.method === 'cash'
+    ? `Cash${payment.recordedBy ? `, marked by ${payment.recordedBy}` : ''}`
+    : payment.method === 'bank'
+      ? 'Bank'
+      : 'Card';
 
 export default function HistoryScreen() {
   const { api } = useSession();

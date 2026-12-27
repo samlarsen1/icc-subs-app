@@ -27,7 +27,7 @@ export default function PaidScreen() {
         if (!active) return;
         setCheckout(latest);
         setError(undefined);
-        if (latest.status !== 'open') return;
+        if (latest.status !== 'open' && latest.status !== 'processing') return;
       } catch (reason) {
         if (!active) return;
         setError(errorMessage(reason));
@@ -47,9 +47,39 @@ export default function PaidScreen() {
   if (checkout?.status === 'paid') {
     return (
       <Screen title="Payment received" subtitle="Thank you">
-        <Name>{formatPence(checkout.totalPence)} paid by card</Name>
+        <Name>
+          {formatPence(checkout.totalPence)} paid by {checkout.method}
+        </Name>
         <Note>You can see it any time in History.</Note>
         <Button label="Done" onPress={home} />
+      </Screen>
+    );
+  }
+  if (checkout?.status === 'failed') {
+    return (
+      <Screen title="Payment failed" subtitle="Your bank did not send the money">
+        <Note>No payment was recorded. You can try again, or pay by card instead.</Note>
+        <Button
+          label="Try again"
+          onPress={() =>
+            router.replace({ pathname: '/pay/[id]', params: { id: checkout.eventId } })
+          }
+        />
+        <Button label="Back to home" outline onPress={home} />
+      </Screen>
+    );
+  }
+  if (checkout?.status === 'processing') {
+    return (
+      <Screen title="Waiting for your bank" subtitle="You have approved the payment">
+        <ErrorNote message={error} />
+        <Note>
+          Please do not pay again.{' '}
+          {slow
+            ? 'Your bank is taking a while, so look in History later.'
+            : 'This page updates when the money arrives. You can leave it and look in History.'}
+        </Note>
+        <Button label="Back to home" outline onPress={home} />
       </Screen>
     );
   }

@@ -38,6 +38,8 @@ export function Screen({ title, eyebrow, subtitle, children, footer }: ScreenPro
 
 interface ButtonProps {
   label: string;
+  /** A second, smaller line inside the button. */
+  note?: string;
   /** For screen readers, when the label alone does not say what it is for. */
   accessibleLabel?: string;
   onPress: () => void;
@@ -46,7 +48,15 @@ interface ButtonProps {
   disabled?: boolean;
 }
 
-export function Button({ label, accessibleLabel, onPress, outline, small, disabled }: ButtonProps) {
+export function Button({
+  label,
+  note,
+  accessibleLabel,
+  onPress,
+  outline,
+  small,
+  disabled,
+}: ButtonProps) {
   return (
     <Pressable
       role="button"
@@ -62,6 +72,9 @@ export function Button({ label, accessibleLabel, onPress, outline, small, disabl
       ]}
     >
       <Text style={[styles.buttonText, outline && styles.buttonTextOutline]}>{label}</Text>
+      {note ? (
+        <Text style={[styles.buttonNote, outline && styles.buttonTextOutline]}>{note}</Text>
+      ) : null}
     </Pressable>
   );
 }
@@ -87,6 +100,7 @@ export function PersonLabel({ person, note }: { person: Person; note?: string })
 
 const CHIPS = {
   paid_card: { label: 'Paid', background: Palette.greenSoft, color: Palette.greenDark },
+  paid_bank: { label: 'Paid', background: Palette.greenSoft, color: Palette.greenDark },
   paid_cash: { label: 'Cash', background: Palette.amberSoft, color: Palette.amberInk },
   unpaid: { label: 'Not paid', background: Palette.redSoft, color: Palette.ball },
   published: { label: 'Published', background: Palette.greenSoft, color: Palette.greenDark },
@@ -147,10 +161,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 16,
+    paddingVertical: 8,
   },
   buttonOutline: { backgroundColor: Palette.paper, borderColor: Palette.line },
   buttonSmall: { minHeight: 40, borderRadius: 10 },
   buttonText: { color: Palette.white, fontSize: 16, fontWeight: '600' },
+  buttonNote: { color: Palette.white, fontSize: 14, marginTop: 2, textAlign: 'center' },
   buttonTextOutline: { color: Palette.ink },
   dimmed: { opacity: 0.5 },
   card: {

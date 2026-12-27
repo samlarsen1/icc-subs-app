@@ -1,13 +1,15 @@
 import type { ClubEvent, NewChild, PaymentRecord, PaymentStatus, Person, SubsApi } from './types';
 
 /** The part of the browser's localStorage this uses, so tests can pass their own. */
+const METHODS = { paid_card: 'card', paid_bank: 'bank', paid_cash: 'cash' } as const;
+
 export type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 interface Payment {
   id: string;
   eventId: string;
   personId: string;
-  status: 'paid_card' | 'paid_cash';
+  status: 'paid_card' | 'paid_bank' | 'paid_cash';
   amountPence: number;
   paidAt: string;
   recordedBy?: string;
@@ -178,7 +180,7 @@ export function createDemoApi(
       save(next);
       return statusOf(next, eventId, person);
     },
-    async startCheckout(eventId, personIds) {
+    async startCheckout(eventId, personIds, method) {
       const event = await requireEvent(eventId);
       const state = load();
       const unpaid = state.children.filter(
@@ -190,7 +192,7 @@ export function createDemoApi(
       const id = `sample-${state.payments.length + 1}`;
       const payments = [...state.payments];
       for (const person of unpaid) {
-        const payment = newPayment({ ...state, payments }, event, person.id, 'paid_card');
+        const payment = newPayment({ ...state, payments }, event, person.id, `paid_${method}`);
         payments.push({ ...payment, checkoutId: id });
       }
       save({ ...state, payments });
@@ -201,7 +203,8 @@ export function createDemoApi(
       const [first] = payments;
       if (!first) throw new Error('No such payment.');
       const totalPence = payments.reduce((total, payment) => total + payment.amountPence, 0);
-      return { id, eventId: first.eventId, status: 'paid', totalPence };
+      const method = first.status === 'paid_bank' ? 'bank' : 'card';
+      return { id, eventId: first.eventId, method, status: 'paid', totalPence };
     },
     async listMyPayments() {
       const events = await listEvents();
@@ -216,7 +219,7 @@ export function createDemoApi(
           person,
           event,
           amountPence: payment.amountPence,
-          method: payment.status === 'paid_card' ? 'card' : 'cash',
+          method: METHODS[payment.status],
           paidAt: payment.paidAt,
           recordedBy: payment.recordedBy,
         });

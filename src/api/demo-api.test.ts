@@ -19,7 +19,7 @@ describe('demo API', () => {
     const api = createDemoApi(memoryStore(), 'user-1', 'Priya Shah');
     const paid = await api.addChild(arjun);
     await api.addChild({ ...arjun, firstName: 'Maya' });
-    const { id, url } = await api.startCheckout(EVENT, [paid.id]);
+    const { id, url } = await api.startCheckout(EVENT, [paid.id], 'card');
 
     expect(url).toBe(`/paid/${id}`);
     expect(await api.getCheckout(id)).toMatchObject({ status: 'paid', totalPence: 600 });
@@ -34,9 +34,9 @@ describe('demo API', () => {
   it('refuses to charge twice', async () => {
     const api = createDemoApi(memoryStore(), 'user-1', 'Priya Shah');
     const child = await api.addChild(arjun);
-    await api.startCheckout(EVENT, [child.id]);
+    await api.startCheckout(EVENT, [child.id], 'card');
 
-    await expect(api.startCheckout(EVENT, [child.id])).rejects.toThrow('has not paid');
+    await expect(api.startCheckout(EVENT, [child.id], 'card')).rejects.toThrow('has not paid');
     await expect(api.markCashPayment(EVENT, child.id)).rejects.toThrow('already paid');
   });
 
@@ -54,7 +54,7 @@ describe('demo API', () => {
       now: () => new Date(clock),
     });
     const child = await api.addChild(arjun);
-    await api.startCheckout(EVENT, [child.id]);
+    await api.startCheckout(EVENT, [child.id], 'card');
     clock += 60_000;
     await api.markCashPayment('sample-8-a', child.id);
 
@@ -103,7 +103,7 @@ describe('demo API', () => {
   it('corrects a child, and keeps their payments', async () => {
     const api = createDemoApi(memoryStore(), 'user-1', 'Priya Shah');
     const { id } = await api.addChild(arjun);
-    await api.startCheckout(EVENT, [id]);
+    await api.startCheckout(EVENT, [id], 'card');
     await api.updateChild(id, { ...arjun, firstName: ' Arjan ' });
     expect(await api.listChildren()).toEqual([{ id, ...arjun, firstName: 'Arjan' }]);
     expect(await api.listMyPayments()).toMatchObject([{ person: { firstName: 'Arjan' } }]);
@@ -113,7 +113,7 @@ describe('demo API', () => {
     const api = createDemoApi(memoryStore(), 'user-1', 'Priya Shah');
     const unpaid = await api.addChild(arjun);
     const paid = await api.addChild({ ...arjun, firstName: 'Maya' });
-    await api.startCheckout(EVENT, [paid.id]);
+    await api.startCheckout(EVENT, [paid.id], 'card');
     await api.deleteChild(unpaid.id);
     await expect(api.deleteChild(paid.id)).rejects.toThrow('has payments');
     expect(await api.listChildren()).toEqual([paid]);
