@@ -2,8 +2,20 @@ import { Redirect, router } from 'expo-router';
 import { useCallback } from 'react';
 
 import { useLoad, useSession } from '@/api/api-context';
+import { ClubCodeCard } from '@/components/club-code-card';
 import { NavBar } from '@/components/nav-bar';
-import { Button, Card, ErrorNote, Name, Note, Row, Screen, StatusChip } from '@/components/ui';
+import {
+  Button,
+  Card,
+  ErrorNote,
+  Heading,
+  Name,
+  Note,
+  Row,
+  Screen,
+  StatusChip,
+} from '@/components/ui';
+import { WaitingButton } from '@/components/waiting-button';
 import { formatWhen } from '@/lib/dates';
 import { formatPence } from '@/lib/money';
 
@@ -17,12 +29,15 @@ export default function AdminScreen() {
   const open = (id: string) => router.push({ pathname: '/admin/[id]', params: { id } });
   return (
     <Screen
-      eyebrow="Admin"
-      title="Training sessions"
-      subtitle="Members only see published sessions"
+      title="Admin"
+      subtitle="Members, the club code and training sessions"
       footer={<NavBar />}
     >
       <ErrorNote message={error} />
+      <WaitingButton />
+      {server ? <ClubCodeCard server={server} /> : null}
+      <Heading>Training sessions</Heading>
+      <Note>Members only see published sessions.</Note>
       <Button label="Add a session" onPress={() => open('new')} />
       {data?.length === 0 ? <Note>No sessions yet.</Note> : null}
       {data?.map((event) => (

@@ -13,6 +13,8 @@ export type PaymentRecord = Schemas['PaymentRecord'];
 export type Checkout = Schemas['Checkout'];
 export type CheckoutSession = Schemas['CheckoutSession'];
 export type OnlineMethod = Schemas['OnlineMethod'];
+export type ClubCode = Schemas['ClubCode'];
+export type WaitingAccount = Schemas['WaitingAccount'];
 
 /** The caller's own children. */
 export interface ChildrenApi {
@@ -44,6 +46,16 @@ export interface SubsApi extends ChildrenApi {
 /** The real API, which also has accounts and lets admins manage sessions. */
 export interface ServerApi extends SubsApi {
   getMe(): Promise<Account>;
+  /** Lets the caller in. After a wrong code, the error says how long to wait. */
+  joinWithCode(code: string): Promise<Account>;
+  /** People waiting to be let in. Coaches and admins only, like approving them. */
+  listWaitingAccounts(): Promise<WaitingAccount[]>;
+  approveAccount(id: string): Promise<void>;
+  /** The club code, if there is one. Admins only, like changing it. */
+  getClubCode(): Promise<ClubCode | undefined>;
+  /** Replaces any code there is now. */
+  createClubCode(): Promise<ClubCode>;
+  cancelClubCode(): Promise<void>;
   /** Every session, drafts and past ones included. Admins only. */
   listAllEvents(): Promise<ClubEvent[]>;
   createEvent(details: EventDetails): Promise<ClubEvent>;

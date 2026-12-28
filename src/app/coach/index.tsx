@@ -3,6 +3,7 @@ import { Redirect, router } from 'expo-router';
 import { useLoad, useSession } from '@/api/api-context';
 import { NavBar } from '@/components/nav-bar';
 import { Button, Card, ErrorNote, Name, Note, Screen } from '@/components/ui';
+import { WaitingButton } from '@/components/waiting-button';
 import { formatWhen } from '@/lib/dates';
 
 export default function CoachScreen() {
@@ -12,6 +13,7 @@ export default function CoachScreen() {
   return (
     <Screen eyebrow="Coach view" title="Sessions" footer={<NavBar />}>
       <ErrorNote message={error} />
+      <WaitingButton />
       {data?.map((event) => (
         <Card key={event.id}>
           <Name>{event.title}</Name>

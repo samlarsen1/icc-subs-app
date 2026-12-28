@@ -1,11 +1,14 @@
-import { Link, usePathname } from 'expo-router';
+import { Link, useFocusEffect, usePathname } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { useSession } from '@/api/api-context';
 import { Palette } from '@/constants/theme';
 
 export function NavBar() {
-  const { account, coachView } = useSession();
+  const { account, coachView, waiting, refreshWaiting } = useSession();
+  useFocusEffect(refreshWaiting);
+  const isAdmin = account?.roles.includes('admin');
+  const count = waiting > 0 ? ` (${waiting})` : '';
   const pathname = usePathname();
   const style = (active: boolean) => [styles.link, active && styles.active];
   return (
@@ -18,12 +21,12 @@ export function NavBar() {
       </Link>
       {coachView ? (
         <Link href="/coach" style={style(pathname.startsWith('/coach'))}>
-          Coach
+          Coach{isAdmin ? '' : count}
         </Link>
       ) : null}
-      {account?.roles.includes('admin') ? (
+      {isAdmin ? (
         <Link href="/admin" style={style(pathname.startsWith('/admin'))}>
-          Admin
+          Admin{count}
         </Link>
       ) : null}
       <Link href="/account" style={style(pathname === '/account')}>
@@ -41,6 +44,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: Palette.line,
   },
-  link: { color: Palette.muted, fontSize: 15, paddingHorizontal: 18, paddingVertical: 16 },
+  link: { color: Palette.muted, fontSize: 15, paddingHorizontal: 10, paddingVertical: 16 },
   active: { color: Palette.green, fontWeight: '700' },
 });

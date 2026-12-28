@@ -4,6 +4,7 @@ import { createContext, use, useCallback, useEffect, useState, type ReactNode } 
 import { authClient } from '@/auth/auth-client';
 import { errorMessage } from '@/auth/auth-context';
 import type { SignedInUser } from '@/auth/types';
+import { JoinScreen } from '@/components/join-screen';
 import { Button, ErrorNote, Screen } from '@/components/ui';
 
 import { createDemoApi, type DemoApi } from './demo-api';
@@ -18,6 +19,11 @@ interface Session {
   account?: Account;
   /** Whether to show the coach screens. The API checks the caller's role itself. */
   coachView: boolean;
+  /** Whether they may let new members in: coaches and admins, not treasurers. */
+  approvesMembers: boolean;
+  /** How many people are waiting to be let in. */
+  waiting: number;
+  refreshWaiting: () => void;
   /** Only when running on sample data. */
   demo?: { api: DemoApi; setCoachView: (on: boolean) => void };
 }
@@ -35,6 +41,18 @@ export function SessionProvider({ user, children }: { user: SignedInUser; childr
   const [error, setError] = useState<string>();
   const [attempt, setAttempt] = useState(0);
   const [sampleCoach, setCoachView] = useState(false);
+  const [waiting, setWaiting] = useState(0);
+  const approvesMembers = Boolean(
+    account?.roles.some((role) => role === 'coach' || role === 'admin'),
+  );
+  const refreshWaiting = useCallback(() => {
+    if (!server || !approvesMembers) return;
+    // Only a count in the menu, so a failure is not worth interrupting anyone for.
+    server.listWaitingAccounts().then(
+      (accounts) => setWaiting(accounts.length),
+      () => undefined,
+    );
+  }, [server, approvesMembers]);
 
   useEffect(() => {
     let active = true;
@@ -64,9 +82,13 @@ export function SessionProvider({ user, children }: { user: SignedInUser; childr
       </Screen>
     );
   }
+  if (server && account?.access === 'waiting') {
+    return <JoinScreen server={server} account={account} onChange={setAccount} />;
+  }
+  const members = { approvesMembers, waiting, refreshWaiting };
   const session: Session = server
-    ? { api: server, server, account, coachView: Boolean(account?.roles.length) }
-    : { api: sample, coachView: sampleCoach, demo: { api: sample, setCoachView } };
+    ? { api: server, server, account, coachView: Boolean(account?.roles.length), ...members }
+    : { api: sample, coachView: sampleCoach, demo: { api: sample, setCoachView }, ...members };
   return <SessionContext value={session}>{children}</SessionContext>;
 }
 

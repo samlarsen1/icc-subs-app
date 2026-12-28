@@ -14,7 +14,8 @@ export function TextField({
   onChange,
   placeholder,
   maxLength = 100,
-}: FieldProps & { placeholder?: string; maxLength?: number }) {
+  onSubmit,
+}: FieldProps & { placeholder?: string; maxLength?: number; onSubmit?: () => void }) {
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -25,6 +26,7 @@ export function TextField({
         maxLength={maxLength}
         value={value}
         onChangeText={onChange}
+        onSubmitEditing={onSubmit}
         style={styles.input}
       />
     </View>
