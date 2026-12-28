@@ -35,6 +35,7 @@ export default function AdminScreen() {
     >
       <ErrorNote message={error} />
       <WaitingButton />
+      <Button label="See all members" outline onPress={() => router.push('/members')} />
       {server ? <ClubCodeCard server={server} /> : null}
       <Heading>Training sessions</Heading>
       <Note>Members only see published sessions.</Note>

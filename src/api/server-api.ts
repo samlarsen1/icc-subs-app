@@ -9,6 +9,7 @@ import type {
   Person,
   ServerApi,
   WaitingAccount,
+  Member,
 } from './types';
 
 /** Expo only inlines EXPO_PUBLIC_ variables that are written out in full like this. */
@@ -74,6 +75,13 @@ export function createServerApi(
     listWaitingAccounts: () => read<WaitingAccount[]>('GET', '/waiting-accounts'),
     approveAccount: async (id) => {
       await call('PUT', `/accounts/${encodeURIComponent(id)}/approval`);
+    },
+    listAccounts: () => read<Member[]>('GET', '/accounts'),
+    blockAccount: async (id) => {
+      await call('PUT', `/accounts/${encodeURIComponent(id)}/block`);
+    },
+    unblockAccount: async (id) => {
+      await call('DELETE', `/accounts/${encodeURIComponent(id)}/block`);
     },
     getClubCode: async () => {
       try {
