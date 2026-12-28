@@ -83,6 +83,12 @@ export function createServerApi(
     unblockAccount: async (id) => {
       await call('DELETE', `/accounts/${encodeURIComponent(id)}/block`);
     },
+    giveRole: async (id, role) => {
+      await call('PUT', `/accounts/${encodeURIComponent(id)}/roles/${role}`);
+    },
+    removeRole: async (id, role) => {
+      await call('DELETE', `/accounts/${encodeURIComponent(id)}/roles/${role}`);
+    },
     getClubCode: async () => {
       try {
         return await read<ClubCode>('GET', '/club-code');

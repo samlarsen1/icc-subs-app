@@ -7,6 +7,7 @@ import { errorMessage } from '@/auth/auth-context';
 import { BlockButton } from '@/components/block-button';
 import { TextField } from '@/components/fields';
 import { NavBar } from '@/components/nav-bar';
+import { RoleEditor } from '@/components/role-editor';
 import { Button, Card, ErrorNote, Name, Note, Screen } from '@/components/ui';
 import { formatWhen } from '@/lib/dates';
 import { describeHoldings, describeMember, searchMembers } from '@/lib/members';
@@ -30,7 +31,12 @@ export default function MembersScreen() {
   const action = (member: Member) => {
     if (member.id === account.id) return <Note>This is you.</Note>;
     if (member.access !== 'blocked') {
-      return <BlockButton server={server} account={member} onDone={changed} />;
+      return (
+        <>
+          <RoleEditor server={server} member={member} onDone={changed} />
+          <BlockButton server={server} account={member} onDone={changed} />
+        </>
+      );
     }
     return (
       <Button
@@ -49,7 +55,7 @@ export default function MembersScreen() {
       <ErrorNote message={error ?? failure} />
       <TextField
         label="Search"
-        placeholder="Name, email, or blocked"
+        placeholder="Name, email, coach or blocked"
         value={search}
         onChange={setSearch}
       />
