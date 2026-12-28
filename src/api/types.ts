@@ -15,6 +15,7 @@ export type CheckoutSession = Schemas['CheckoutSession'];
 export type OnlineMethod = Schemas['OnlineMethod'];
 export type ClubCode = Schemas['ClubCode'];
 export type WaitingAccount = Schemas['WaitingAccount'];
+export type Member = Schemas['Member'];
 
 /** The caller's own children. */
 export interface ChildrenApi {
@@ -51,6 +52,10 @@ export interface ServerApi extends SubsApi {
   /** People waiting to be let in. Coaches and admins only, like approving them. */
   listWaitingAccounts(): Promise<WaitingAccount[]>;
   approveAccount(id: string): Promise<void>;
+  /** Everyone who has an account. Admins only, like blocking them. */
+  listAccounts(): Promise<Member[]>;
+  blockAccount(id: string): Promise<void>;
+  unblockAccount(id: string): Promise<void>;
   /** The club code, if there is one. Admins only, like changing it. */
   getClubCode(): Promise<ClubCode | undefined>;
   /** Replaces any code there is now. */

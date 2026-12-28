@@ -4,18 +4,24 @@ import { useCallback, useState } from 'react';
 import { useLoad, useSession } from '@/api/api-context';
 import type { WaitingAccount } from '@/api/types';
 import { errorMessage } from '@/auth/auth-context';
+import { BlockButton } from '@/components/block-button';
 import { NavBar } from '@/components/nav-bar';
 import { Button, Card, ErrorNote, Name, Note, Screen } from '@/components/ui';
 import { formatWhen } from '@/lib/dates';
 
 export default function WaitingScreen() {
-  const { server, approvesMembers, refreshWaiting } = useSession();
+  const { server, account: me, approvesMembers, refreshWaiting } = useSession();
   const load = useCallback(async () => (await server?.listWaitingAccounts()) ?? [], [server]);
   const { data, error, reload } = useLoad(load);
   const [failure, setFailure] = useState<string>();
   const [busy, setBusy] = useState<string>();
   if (!approvesMembers) return <Redirect href="/" />;
 
+  const isAdmin = me?.roles.includes('admin');
+  const refresh = () => {
+    reload();
+    refreshWaiting();
+  };
   const approve = async ({ id }: WaitingAccount) => {
     setBusy(id);
     try {
@@ -25,8 +31,7 @@ export default function WaitingScreen() {
       setFailure(errorMessage(reason));
     }
     setBusy(undefined);
-    reload();
-    refreshWaiting();
+    refresh();
   };
 
   return (
@@ -45,6 +50,9 @@ export default function WaitingScreen() {
             disabled={busy !== undefined}
             onPress={() => approve(account)}
           />
+          {server && isAdmin ? (
+            <BlockButton server={server} account={account} onDone={refresh} />
+          ) : null}
         </Card>
       ))}
     </Screen>
